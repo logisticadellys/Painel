@@ -138,7 +138,7 @@
         <div class="flex items-center gap-1.5 sm:gap-2">
           <button onclick="navigateTo('gestao')" data-nav="gestao" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition shrink-0">Gestão à Vista</button>
           <button onclick="navigateTo('equipe')" data-nav="equipe" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition shrink-0">Férias & Equipe</button>
-          <button onclick="navigateTo('banco')" data-nav="banco" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition shrink-0">Banco de Horas</button>
+          <button onclick="navigateTo('banco')" data-nav="banco" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition shrink-0">Jornada de Trabalho</button>
           <button onclick="navigateTo('caixas')" data-nav="caixas" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition shrink-0">Caixas</button>
           <button onclick="navigateTo('beneficios')" data-nav="beneficios" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition shrink-0">Benefícios</button>
           <button onclick="navigateTo('rotas')" data-nav="rotas" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition shrink-0">Rotas</button>
@@ -249,7 +249,7 @@
           </div>
         </button>
 
-        <!-- CARD 3: BANCO DE HORAS -->
+        <!-- CARD 3: JORNADA DE TRABALHO -->
         <button onclick="navigateTo('banco')" class="group text-left bg-white hover:bg-slate-50/90 rounded-2xl p-6 tv-card-padding shadow-sm hover:shadow-md border border-slate-200 hover:border-emerald-400 transition-all duration-200 flex flex-col justify-between">
           <div>
             <div class="flex items-start justify-between mb-4">
@@ -260,21 +260,21 @@
                 </svg>
               </div>
               <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
-                Consolidado
+                Jornada
               </span>
             </div>
-            <h3 class="text-lg font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">Banco de Horas</h3>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">Saldo líquido por colaborador, horas extras acumuladas e débitos por atraso.</p>
+            <h3 class="text-lg font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">Jornada de Trabalho</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Observações: intrajornada, interjornada, banco de horas e horas extras.</p>
           </div>
 
           <div class="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 gap-2 text-center">
             <div class="bg-emerald-50/70 rounded-xl p-2">
-              <span class="block text-[11px] text-emerald-700 font-medium">Crédito Total</span>
+              <span class="block text-[11px] text-emerald-700 font-medium">Banco de Horas</span>
               <span id="home-bh-positivo" class="text-base font-extrabold text-emerald-700">+84h 30m</span>
             </div>
-            <div class="bg-rose-50/70 rounded-xl p-2">
-              <span class="block text-[11px] text-rose-700 font-medium">Débitos Atraso</span>
-              <span id="home-bh-negativo" class="text-base font-extrabold text-rose-700">-11h 15m</span>
+            <div class="bg-amber-50/70 rounded-xl p-2">
+              <span class="block text-[11px] text-amber-800 font-medium">Horas Extras</span>
+              <span id="home-bh-negativo" class="text-base font-extrabold text-amber-800">+24h 15m</span>
             </div>
           </div>
         </button>
@@ -456,12 +456,12 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 3: BANCO DE HORAS ==================== -->
+    <!-- ==================== VIEW 3: JORNADA DE TRABALHO ==================== -->
     <section id="view-banco" class="hidden fade-in space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 class="text-2xl font-extrabold text-slate-900">Banco de Horas Consolidado</h2>
-          <p class="text-sm text-slate-500">Resumo acumulado por colaborador (créditos de hora extra menos débitos automáticos de atraso).</p>
+          <h2 class="text-2xl font-extrabold text-slate-900">Jornada de Trabalho</h2>
+          <p class="text-sm text-slate-500">Observações: intrajornada, interjornada, banco de horas e horas extras.</p>
         </div>
         <div class="relative w-full sm:w-72">
           <input type="text" id="search-bh" oninput="renderBancoHoras()" placeholder="Buscar colaborador..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
@@ -469,6 +469,10 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
         </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-xs text-slate-600">
+        <strong>Observações:</strong> intrajornada, interjornada, banco de horas e horas extras.
       </div>
 
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -480,7 +484,7 @@
                 <th class="py-3.5 px-6 font-bold">Função</th>
                 <th class="py-3.5 px-6 font-bold text-right">Horas Extras (+)</th>
                 <th class="py-3.5 px-6 font-bold text-right">Débito Atraso (-)</th>
-                <th class="py-3.5 px-6 font-bold text-right">Saldo Líquido</th>
+                <th class="py-3.5 px-6 font-bold text-right">Banco de Horas</th>
               </tr>
             </thead>
             <tbody id="table-bh-body" class="divide-y divide-slate-100 text-sm">
@@ -1018,7 +1022,7 @@
       }).join('');
     }
 
-    // Renderiza tabela de Banco de Horas com filtro de busca
+    // Renderiza tabela de Jornada de Trabalho (intrajornada, interjornada, banco de horas e horas extras) com filtro de busca
     function renderBancoHoras() {
       const termo = (document.getElementById('search-bh')?.value || '').toLowerCase();
       const filtrados = currentData.bancoHoras.filter(b => b.colaborador.toLowerCase().includes(termo));
