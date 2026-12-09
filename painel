@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Logístico • Gestão à Vista</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              850: '#101d35',
+              900: '#0b1426',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Ajustes quando o Modo TV estiver ativado */
+    body.tv-mode {
+      font-size: 1.15rem;
+    }
+    body.tv-mode .tv-scale-kpi {
+      font-size: 2.75rem !important;
+      line-height: 1.1 !important;
+    }
+    body.tv-mode .tv-card-padding {
+      padding: 1.75rem !important;
+    }
+
+    /* Animação suave de entrada das views */
+    .fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Barra de rolagem discreta */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- Cabeçalho Principal -->
+  <header class="bg-navy-900 text-white shadow-lg border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      
+      <!-- Logo e Título -->
+      <div class="flex items-center gap-3.5">
+        <button onclick="navigateTo('home')" class="bg-blue-600 hover:bg-blue-500 transition p-2.5 rounded-xl shadow-md flex items-center justify-center" title="Voltar ao Início">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M8 17a2 2 0 11-4 0 2 2 0 014 0zm8 0a2 2 0 104 0 2 2 0 00-4 0zM3 9h13l4 4v4h-2m-15 0H2V6a1 1 0 011-1h11v12" />
+          </svg>
+        </button>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight">Painel Logístico <span class="text-blue-400">•</span> Gestão à Vista</h1>
+          </div>
+          <p id="current-date" class="text-xs sm:text-sm text-slate-300 capitalize mt-0.5">Carregando data...</p>
+        </div>
+      </div>
+
+      <!-- Controles Direita: Status Sheets + Modo TV + Configurações -->
+      <div class="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+        
+        <!-- Indicador de Conexão Google Sheets -->
+        <button onclick="openConfigModal()" id="sheets-status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-700 transition cursor-pointer" title="Configurar conexão com Google Sheets">
+          <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="status-text" class="text-slate-200">Modo Demonstração</span>
+        </button>
+
+        <!-- Botão Atualizar Dados -->
+        <button onclick="refreshData()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Sincronizar dados agora">
+          <svg id="refresh-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+
+        <!-- Botão Modo TV -->
+        <button onclick="toggleTVMode()" id="btn-tv-mode" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold shadow transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+          <span id="tv-btn-label">Modo TV</span>
+        </button>
+
+        <!-- Botão Configurações -->
+        <button onclick="openConfigModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Configurações da Planilha">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Barra de Navegação Secundária (visível quando não está na Home) -->
+    <nav id="sub-nav" class="hidden bg-navy-850 border-t border-slate-800/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-3 overflow-x-auto">
+        <button onclick="navigateTo('home')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-white text-xs sm:text-sm font-semibold transition shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          Voltar ao Início
+        </button>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button onclick="navigateTo('gestao')" data-nav="gestao" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition shrink-0">Gestão à Vista</button>
+          <button onclick="navigateTo('equipe')" data-nav="equipe" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition shrink-0">Férias & Equipe</button>
+          <button onclick="navigateTo('banco')" data-nav="banco" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition shrink-0">Banco de Horas</button>
+          <button onclick="navigateTo('caixas')" data-nav="caixas" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition shrink-0">Caixas</button>
+          <button onclick="navigateTo('beneficios')" data-nav="beneficios" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition shrink-0">Benefícios</button>
+          <button onclick="navigateTo('rotas')" data-nav="rotas" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition shrink-0">Rotas</button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Toast de Notificação (substitui alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm font-medium">
+      <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+      <span id="toast-msg">Mensagem</span>
+    </div>
+  </div>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== VIEW 0: TELA INICIAL (GRADE DE ÍCONES) ==================== -->
+    <section id="view-home" class="fade-in space-y-6">
+      
+      <!-- Faixa de Resumo Rápido no Topo -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-800">Central de Operações Logísticas</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Selecione um módulo abaixo para visualizar os indicadores consolidados ou utilizar as calculadoras.</p>
+        </div>
+        <div class="flex items-center gap-4 text-xs sm:text-sm">
+          <div class="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-xl font-semibold border border-emerald-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Operação Ativa
+          </div>
+          <div class="text-slate-500 hidden sm:block">
+            Última atualização: <span id="last-sync-time" class="font-semibold text-slate-700">Agora</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grade de 6 Módulos Principais -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+
+        <!-- CARD 1: GESTÃO À VISTA -->
+        <button onclick="navigateTo('gestao')" class="group text-left bg-white hover:bg-slate-50/90 rounded-2xl p-6 tv-card-padding shadow-sm hover:shadow-md border border-slate-200 hover:border-blue-400 transition-all duration-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between mb-4">
+              <div class="p-3.5 rounded-2xl bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                <!-- Ícone Gráfico / Caminhão -->
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+              </div>
+              <span id="home-badge-ocupacao" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                92% Ocupação
+              </span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 group-hover:text-blue-700 transition-colors">Gestão à Vista</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Placas do dia, total de notas fiscais, ocupação da frota e índice de devoluções.</p>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-100 grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-50 rounded-xl p-2">
+              <span class="block text-[11px] text-slate-500 font-medium">Placas</span>
+              <span id="home-placas" class="text-base font-extrabold text-slate-800">14</span>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2">
+              <span class="block text-[11px] text-slate-500 font-medium">Notas</span>
+              <span id="home-notas" class="text-base font-extrabold text-blue-600">428</span>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2">
+              <span class="block text-[11px] text-slate-500 font-medium">Devolução</span>
+              <span id="home-devolucao" class="text-base font-extrabold text-emerald-600">1,8%</span>
+            </div>
+          </div>
+        </button>
+
+        <!-- CARD 2: FÉRIAS & EQUIPE -->
+        <button onclick="navigateTo('equipe')" class="group text-left bg-white hover:bg-slate-50/90 rounded-2xl p-6 tv-card-padding shadow-sm hover:shadow-md border border-slate-200 hover:border-indigo-400 transition-all duration-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between mb-4">
+              <div class="p-3.5 rounded-2xl bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                <!-- Ícone Equipe -->
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+              </div>
+              <span id="home-badge-cnh" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                1 Alerta CNH
+              </span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 group-hover:text-indigo-700 transition-colors">Férias & Equipe</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Status dos entregadores, escala de rota, férias programadas e alertas de CNH.</p>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-100 grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-50 rounded-xl p-2">
+              <span class="block text-[11px] text-slate-500 font-medium">Em Rota</span>
+              <span id="home-em-rota" class="text-base font-extrabold text-blue-600">12</span>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2">
+              <span class="block text-[11px] text-slate-500 font-medium">Disponíveis</span>
+              <span id="home-disponiveis" class="text-base font-extrabold text-emerald-600">3</span>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2">
+              <span class="block text-[11px] text-slate-500 font-medium">Férias</span>
+              <span id="home-ferias" class="text-base font-extrabold text-amber-600">2</span>
+            </div>
+          </div>
+        </button>
+
+        <!-- CARD 3: BANCO DE HORAS -->
+        <button onclick="navigateTo('banco')" class="group text-left bg-white hover:bg-slate-50/90 rounded-2xl p-6 tv-card-padding shadow-sm hover:shadow-md border border-slate-200 hover:border-emerald-400 transition-all duration-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between mb-4">
+              <div class="p-3.5 rounded-2xl bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <!-- Ícone Relógio -->
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
+                Consolidado
+              </span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">Banco de Horas</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Saldo líquido por colaborador, horas extras acumuladas e débitos por atraso.</p>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 gap-2 text-center">
+            <div class="bg-emerald-50/70 rounded-xl p-2">
+              <span class="block text-[11px] text-emerald-700 font-medium">Crédito Total</span>
+              <span id="home-bh-positivo" class="text-base font-extrabold text-emerald-700">+84h 30m</span>
+            </div>
+            <div class="bg-rose-50/70 rounded-xl p-2">
+              <span class="block text-[11px] text-rose-700 font-medium">Débitos Atraso</span>
+              <span id="home-bh-negativo" class="text-base font-extrabold text-rose-700">-11h 15m</span>
+            </div>
+          </div>
+        </button>
+
+        <!-- CARD 4: CAIXAS & EXPEDIÇÃO -->
+        <button onclick="navigateTo('caixas')" class="group text-left bg-white hover:bg-slate-50/90 rounded-2xl p-6 tv-card-padding shadow-sm hover:shadow-md border border-slate-200 hover:border-amber-400 transition-all duration-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between mb-4">
+              <div class="p-3.5 rounded-2xl bg-amber-50 text-amber-600 group-hover:bg-amber-500 group-hover:text-white transition-colors">
+                <!-- Ícone Caixa -->
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                </svg>
+              </div>
+              <span id="home-badge-caixas" class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
+                88% Expedido
+              </span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 group-hover:text-amber-700 transition-colors">Caixas & Expedição</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Volumes separados, expedidos, pendentes na doca e retorno de canhotos.</p>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-100 grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-50 rounded-xl p-2">
+              <span class="block text-[11px] text-slate-500 font-medium">Separadas</span>
+              <span id="home-cx-sep" class="text-base font-extrabold text-slate-800">1.450</span>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2">
+              <span class="block text-[11px] text-slate-500 font-medium">Expedidas</span>
+              <span id="home-cx-exp" class="text-base font-extrabold text-emerald-600">1.280</span>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2">
+              <span class="block text-[11px] text-slate-500 font-medium">Pendentes</span>
+              <span id="home-cx-pend" class="text-base font-extrabold text-amber-600">170</span>
+            </div>
+          </div>
+        </button>
+
+        <!-- CARD 5: CALCULADORA DE BENEFÍCIOS -->
+        <button onclick="navigateTo('beneficios')" class="group text-left bg-white hover:bg-slate-50/90 rounded-2xl p-6 tv-card-padding shadow-sm hover:shadow-md border border-slate-200 hover:border-teal-400 transition-all duration-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between mb-4">
+              <div class="p-3.5 rounded-2xl bg-teal-50 text-teal-600 group-hover:bg-teal-600 group-hover:text-white transition-colors">
+                <!-- Ícone Calculadora / Benefícios -->
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-teal-100 text-teal-800">
+                Ferramenta
+              </span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 group-hover:text-teal-700 transition-colors">Calculadora de Benefícios</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Simule vale-alimentação, adicional jantar por hora extra, descontos de férias e VT.</p>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-teal-700">
+            <span>Abrir simulador de alimentação e VT</span>
+            <span class="group-hover:translate-x-1 transition-transform">→</span>
+          </div>
+        </button>
+
+        <!-- CARD 6: CÁLCULO DE ROTAS -->
+        <button onclick="navigateTo('rotas')" class="group text-left bg-white hover:bg-slate-50/90 rounded-2xl p-6 tv-card-padding shadow-sm hover:shadow-md border border-slate-200 hover:border-purple-400 transition-all duration-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between mb-4">
+              <div class="p-3.5 rounded-2xl bg-purple-50 text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                <!-- Ícone Mapa / Rota -->
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                </svg>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800">
+                Simulador
+              </span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 group-hover:text-purple-700 transition-colors">Cálculo de Rotas</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Calcule custo de combustível, pedágios, custo por km rodado e custo médio por entrega.</p>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-purple-700">
+            <span>Abrir calculadora de frete e rota</span>
+            <span class="group-hover:translate-x-1 transition-transform">→</span>
+          </div>
+        </button>
+
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1: GESTÃO À VISTA ==================== -->
+    <section id="view-gestao" class="hidden fade-in space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900">Gestão à Vista • Operação do Dia</h2>
+          <p class="text-sm text-slate-500">Consolidado de frota carregada, volume de notas fiscais, ocupação e devoluções.</p>
+        </div>
+        <span class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">
+          Meta Ocupação: ≥ 85% | Meta Devolução: ≤ 2,5%
+        </span>
+      </div>
+
+      <!-- 4 KPIs Grandes -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="bg-white rounded-2xl p-6 tv-card-padding shadow-sm border border-slate-200">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Placas na Carga</span>
+          <div id="kpi-placas" class="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-2 tv-scale-kpi">14</div>
+          <p class="text-xs text-slate-500 mt-2">Veículos expedidos hoje</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-6 tv-card-padding shadow-sm border border-slate-200">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total de Notas</span>
+          <div id="kpi-notas" class="text-3xl sm:text-4xl font-extrabold text-blue-600 mt-2 tv-scale-kpi">428</div>
+          <p class="text-xs text-slate-500 mt-2">Média de 30,5 notas/placa</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-6 tv-card-padding shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Ocupação da Frota</span>
+            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+          </div>
+          <div id="kpi-ocupacao" class="text-3xl sm:text-4xl font-extrabold text-emerald-600 mt-2 tv-scale-kpi">92%</div>
+          <div class="w-full bg-slate-100 rounded-full h-2.5 mt-3 overflow-hidden">
+            <div id="bar-ocupacao" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: 92%"></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-6 tv-card-padding shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Índice Devoluções</span>
+            <span id="dot-devolucao" class="w-3 h-3 rounded-full bg-emerald-500"></span>
+          </div>
+          <div id="kpi-devolucao" class="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-2 tv-scale-kpi">1,8%</div>
+          <p id="kpi-devolucao-sub" class="text-xs text-emerald-600 font-medium mt-2">8 notas retornadas (dentro da meta)</p>
+        </div>
+      </div>
+
+      <!-- Tabela Resumida por Placa -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-bold text-slate-800">Resumo por Veículo / Placa</h3>
+          <span class="text-xs text-slate-500">Ordenado por saída</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3.5 px-6 font-bold">Placa</th>
+                <th class="py-3.5 px-6 font-bold">Entregador</th>
+                <th class="py-3.5 px-6 font-bold">Rota / Região</th>
+                <th class="py-3.5 px-6 font-bold text-center">Qtd. Notas</th>
+                <th class="py-3.5 px-6 font-bold">Ocupação</th>
+                <th class="py-3.5 px-6 font-bold text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody id="table-placas-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Preenchido via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: FÉRIAS & EQUIPE ==================== -->
+    <section id="view-equipe" class="hidden fade-in space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900">Férias & Controle de Equipe</h2>
+          <p class="text-sm text-slate-500">Disponibilidade diária dos motoristas, cronograma de férias e validade de CNH.</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="filterEquipe('TODOS')" class="eq-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">Todos</button>
+          <button onclick="filterEquipe('Em Rota')" class="eq-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Em Rota</button>
+          <button onclick="filterEquipe('Férias')" class="eq-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">Férias</button>
+        </div>
+      </div>
+
+      <div id="equipe-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Preenchido via JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: BANCO DE HORAS ==================== -->
+    <section id="view-banco" class="hidden fade-in space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900">Banco de Horas Consolidado</h2>
+          <p class="text-sm text-slate-500">Resumo acumulado por colaborador (créditos de hora extra menos débitos automáticos de atraso).</p>
+        </div>
+        <div class="relative w-full sm:w-72">
+          <input type="text" id="search-bh" oninput="renderBancoHoras()" placeholder="Buscar colaborador..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3.5 px-6 font-bold">Colaborador</th>
+                <th class="py-3.5 px-6 font-bold">Função</th>
+                <th class="py-3.5 px-6 font-bold text-right">Horas Extras (+)</th>
+                <th class="py-3.5 px-6 font-bold text-right">Débito Atraso (-)</th>
+                <th class="py-3.5 px-6 font-bold text-right">Saldo Líquido</th>
+              </tr>
+            </thead>
+            <tbody id="table-bh-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Preenchido via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: CAIXAS & EXPEDIÇÃO ==================== -->
+    <section id="view-caixas" class="hidden fade-in space-y-6">
+      <div>
+        <h2 class="text-2xl font-extrabold text-slate-900">Caixas, Volumes & Canhotos</h2>
+        <p class="text-sm text-slate-500">Acompanhamento de separação na doca, carregamento e retorno de comprovantes.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+          <span class="text-xs font-bold uppercase text-slate-400">Caixas Separadas</span>
+          <div id="cx-separadas" class="text-3xl font-extrabold text-slate-900 mt-2">1.450</div>
+          <p class="text-xs text-slate-500 mt-1">100% conferidas no picking</p>
+        </div>
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+          <span class="text-xs font-bold uppercase text-slate-400">Caixas Expedidas</span>
+          <div id="cx-expedidas" class="text-3xl font-extrabold text-emerald-600 mt-2">1.280</div>
+          <p class="text-xs text-emerald-600 font-medium mt-1">Em trânsito nos veículos</p>
+        </div>
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+          <span class="text-xs font-bold uppercase text-slate-400">Pendentes Doca</span>
+          <div id="cx-pendentes" class="text-3xl font-extrabold text-amber-600 mt-2">170</div>
+          <p class="text-xs text-slate-500 mt-1">Aguardando próxima onda</p>
+        </div>
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+          <span class="text-xs font-bold uppercase text-slate-400">Canhotos Baixados</span>
+          <div id="cx-canhotos" class="text-3xl font-extrabold text-blue-600 mt-2">96%</div>
+          <p class="text-xs text-slate-500 mt-1">411 de 428 notas assinadas</p>
+        </div>
+      </div>
+
+      <!-- Barra de Progresso Meta Expedição -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-bold text-slate-800">Progresso de Carregamento do Dia</h3>
+          <span id="cx-pct-label" class="text-sm font-extrabold text-blue-600">88,3%</span>
+        </div>
+        <div class="w-full bg-slate-100 rounded-full h-4 overflow-hidden">
+          <div id="cx-bar" class="bg-blue-600 h-4 rounded-full transition-all duration-500" style="width: 88.3%"></div>
+        </div>
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-600 bg-slate-50 p-4 rounded-xl">
+          <div><strong>Corte Manhã:</strong> Concluído às 07:45</div>
+          <div><strong>Corte Tarde:</strong> Previsto para 13:30</div>
+          <div><strong>Avarias Registradas:</strong> 2 caixas (0,13%)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: CALCULADORA DE BENEFÍCIOS ==================== -->
+    <section id="view-beneficios" class="hidden fade-in space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900">Conferência de Benefícios</h2>
+          <p class="text-sm text-slate-500">Edite os períodos, dias e valor recebido para conferir a diferença.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="status-msg" class="text-xs font-semibold text-emerald-600 opacity-0 transition-opacity duration-300"></span>
+          <button type="button" onclick="limparDias()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer">
+            Zerar Dias
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Formulário (Estilo Original do Painel) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Almoço -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Período Almoço</label>
+              <input type="text" id="periodo-dias" value="06/12 até 05/01" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Dias Almoço</label>
+              <input type="number" id="qtd-dias" value="0" step="1" oninput="calcular()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+
+            <!-- Janta -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Período Janta</label>
+              <input type="text" id="periodo-janta" value="21/10 até 21/11" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Dias Janta</label>
+              <input type="number" id="qtd-janta" value="0" step="1" oninput="calcular()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+
+            <!-- Desconto -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Período Desconto</label>
+              <input type="text" id="periodo-desconto" value="21/05 até 20/06" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Dias Desconto</label>
+              <input type="number" id="qtd-desconto" value="0" step="1" oninput="calcular()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+
+            <!-- Café -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Período Café</label>
+              <input type="text" id="periodo-cafe" value="21/05 até 20/06" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Dias Café</label>
+              <input type="number" id="qtd-cafe" value="0" step="1" oninput="calcular()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+
+            <!-- Férias -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Período Férias</label>
+              <input type="text" id="periodo-ferias" value="06/07 até 05/08" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Dias Férias</label>
+              <input type="number" id="qtd-ferias" value="0" step="1" oninput="calcular()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Valor que recebeu -->
+          <div class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Valor que recebeu (R$)</label>
+              <input type="text" id="valor-recebido" value="0,00" inputmode="decimal" oninput="calcular()" onblur="formatarInputRecebido()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+            <div class="text-xs text-slate-500 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200/80">
+              <div><strong>Fixos:</strong> Almoço/Janta R$ 31,75 • Café R$ 16,50</div>
+              <div><strong>Assiduidade:</strong> R$ 150,00 padrão</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resultado (Estilo Original do Painel) -->
+        <div class="lg:col-span-5 bg-navy-900 text-white rounded-2xl p-6 shadow-md flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-teal-400">Resumo Calculado</span>
+            <h3 class="text-lg font-bold mt-1">Detalhamento de Benefícios</h3>
+
+            <div class="mt-4 space-y-2.5 text-sm">
+              <div class="flex justify-between py-1.5 border-b border-slate-800">
+                <span class="text-slate-300">Total almoço (<span id="obs-calc-almoco">0 × 31,75</span>):</span>
+                <span class="font-bold text-emerald-400"><span id="total-qtd-almoco">0</span>d • R$ <span id="valor-total-almoco">0,00</span></span>
+              </div>
+              <div class="flex justify-between py-1.5 border-b border-slate-800">
+                <span class="text-slate-300">Total café (<span id="obs-calc-cafe">0 × 16,50</span>):</span>
+                <span class="font-bold text-teal-300"><span id="total-qtd-cafe">0</span>d • R$ <span id="valor-total-cafe">0,00</span></span>
+              </div>
+              <div class="flex justify-between py-1.5 border-b border-slate-800">
+                <span class="text-slate-300">Total janta (<span id="obs-calc-janta">0 × 31,75</span>):</span>
+                <span class="font-bold text-blue-300"><span id="total-qtd-janta">0</span>d • R$ <span id="valor-total-janta">0,00</span></span>
+              </div>
+              <div class="flex justify-between py-1.5 border-b border-slate-800">
+                <span class="text-slate-300">Valor assiduidade (padrão):</span>
+                <span class="font-bold text-slate-200">R$ 150,00</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-700 space-y-3">
+            <div class="flex items-baseline justify-between">
+              <span class="text-xs uppercase font-bold text-slate-400">Valor total correto</span>
+              <span class="text-2xl font-extrabold text-white">R$ <span id="valor-total-correto">150,00</span></span>
+            </div>
+
+            <div id="linha-diferenca" class="flex items-center justify-between bg-slate-800/90 px-3.5 py-2.5 rounded-xl border border-slate-700">
+              <span class="text-xs uppercase font-bold text-amber-300">Diferença</span>
+              <span id="valor-diferenca" class="text-lg font-extrabold text-slate-200">-</span>
+            </div>
+
+            <button type="button" onclick="copiarResumo()" class="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold uppercase tracking-wider transition cursor-pointer">
+              Copiar Resumo
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 6: CÁLCULO DE ROTAS ==================== -->
+    <section id="view-rotas" class="hidden fade-in space-y-6">
+      <div>
+        <h2 class="text-2xl font-extrabold text-slate-900">Calculadora de Custos de Rota</h2>
+        <p class="text-sm text-slate-500">Estime o custo operacional de combustível, pedágios e rateio por entrega realizada.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Formulário -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Identificação da Rota (Opcional)</label>
+              <input type="text" id="rota-nome" placeholder="Ex: Rota Vale dos Sinos / Serra" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Distância Total (km)</label>
+              <input type="number" id="rota-km" value="185" min="1" oninput="calcRotas()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-purple-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Consumo Médio (km/l)</label>
+              <input type="number" id="rota-consumo" value="8.5" step="0.1" min="0.5" oninput="calcRotas()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-purple-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Preço Combustível (R$/l)</label>
+              <input type="number" id="rota-preco-comb" value="6.15" step="0.05" oninput="calcRotas()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-purple-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Pedágios (R$)</label>
+              <input type="number" id="rota-pedagio" value="24.80" step="0.50" min="0" oninput="calcRotas()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-purple-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Outros Custos / Diária (R$)</label>
+              <input type="number" id="rota-outros" value="0" step="1" min="0" oninput="calcRotas()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-purple-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Qtd. Entregas na Rota</label>
+              <input type="number" id="rota-entregas" value="28" min="1" oninput="calcRotas()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-purple-500 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Resultado -->
+        <div class="lg:col-span-5 bg-navy-900 text-white rounded-2xl p-6 shadow-md flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Análise Financeira da Rota</span>
+            <h3 class="text-lg font-bold mt-1">Custo Operacional Estimado</h3>
+
+            <div class="mt-5 space-y-3 text-sm">
+              <div class="flex justify-between py-2 border-b border-slate-800">
+                <span class="text-slate-300">Combustível Necessário:</span>
+                <span id="res-rota-litros" class="font-bold">21,8 litros</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-800">
+                <span class="text-slate-300">Custo com Combustível:</span>
+                <span id="res-rota-comb" class="font-bold text-amber-300">R$ 133,85</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-800">
+                <span class="text-slate-300">Pedágios + Extras:</span>
+                <span id="res-rota-extras" class="font-bold text-slate-200">R$ 24,80</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-800">
+                <span class="text-slate-300">Custo por KM Rodado:</span>
+                <span id="res-rota-km" class="font-bold text-purple-300">R$ 0,86 / km</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-700 grid grid-cols-2 gap-4">
+            <div>
+              <span class="block text-[11px] uppercase font-bold text-slate-400">Custo Total Rota</span>
+              <span id="res-rota-total" class="text-2xl font-extrabold text-white">R$ 158,65</span>
+            </div>
+            <div class="text-right">
+              <span class="block text-[11px] uppercase font-bold text-emerald-400">Custo / Entrega</span>
+              <span id="res-rota-entrega" class="text-2xl font-extrabold text-emerald-400">R$ 5,67</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal de Configuração da Conexão Google Sheets -->
+  <div id="config-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-extrabold text-slate-900">Conexão com Google Sheets</h3>
+        <button onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-700 p-1">✕</button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+        Cole abaixo a URL do seu <strong>Google Apps Script (Web App)</strong> que retorna o JSON das abas da sua planilha de resumo. Enquanto estiver em branco, o painel exibe os dados de demonstração.
+      </p>
+
+      <div>
+        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">URL da API (Google Apps Script)</label>
+        <input type="url" id="sheets-api-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+      </div>
+
+      <div class="flex items-center justify-between pt-3">
+        <button onclick="clearSheetsConfig()" class="text-xs font-semibold text-rose-600 hover:underline">
+          Usar Dados de Demonstração
+        </button>
+        <div class="flex gap-2">
+          <button onclick="closeConfigModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button onclick="saveSheetsConfig()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow">Salvar e Conectar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rodapé -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Painel Logístico • Gestão à Vista (Pronto para GitHub Pages + Google Sheets)</span>
+      <span>Pressione <strong>ESC</strong> para voltar à tela inicial</span>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // Dados simulados iniciais (serão substituídos automaticamente quando conectar ao Google Sheets)
+    const MOCK_DATA = {
+      gestao: {
+        placasAtivas: 14,
+        totalNotas: 428,
+        ocupacaoPct: 92,
+        devolucoesPct: 1.8,
+        devolucoesQtd: 8,
+        veiculos: [
+          { placa: 'IXX-4A21', motorista: 'Carlos Eduardo', rota: 'Vale dos Sinos Norte', notas: 38, ocupacao: 96, status: 'Em Rota' },
+          { placa: 'JBA-8F10', motorista: 'Marcos Vinícius', rota: 'Porto Alegre Centro', notas: 42, ocupacao: 94, status: 'Em Rota' },
+          { placa: 'IXP-2C99', motorista: 'Rafael Oliveira', rota: 'Serra / Caxias', notas: 29, ocupacao: 88, status: 'Em Rota' },
+          { placa: 'JBC-1D44', motorista: 'Tiago Souza', rota: 'Região Metropolitana', notas: 35, ocupacao: 91, status: 'Em Rota' },
+          { placa: 'IYZ-9E12', motorista: 'Fernando Lima', rota: 'Litoral Norte', notas: 31, ocupacao: 85, status: 'Carregando' },
+          { placa: 'JBD-5G77', motorista: 'Juliano Mendes', rota: 'Vale do Caí', notas: 26, ocupacao: 79, status: 'Finalizado' },
+        ]
+      },
+      equipe: [
+        { nome: 'Carlos Eduardo', cargo: 'Motorista Truck', status: 'Em Rota', ferias: 'Out/2026 (Realizada)', cnhVenc: '15/08/2028', cnhAlerta: false },
+        { nome: 'Marcos Vinícius', cargo: 'Motorista Toco', status: 'Em Rota', ferias: 'Jan/2027', cnhVenc: '22/12/2026', cnhAlerta: true },
+        { nome: 'Rafael Oliveira', cargo: 'Motorista Van', status: 'Em Rota', ferias: 'Mar/2027', cnhVenc: '10/05/2029', cnhAlerta: false },
+        { nome: 'Anderson Silva', cargo: 'Motorista Toco', status: 'Férias', ferias: '01/12 a 20/12/2026', cnhVenc: '19/11/2027', cnhAlerta: false },
+        { nome: 'Lucas Pereira', cargo: 'Ajudante / Reserva', status: 'Disponível', ferias: 'Fev/2027', cnhVenc: '04/03/2028', cnhAlerta: false },
+        { nome: 'Rodrigo Santos', cargo: 'Motorista Van', status: 'Férias', ferias: '05/12 a 24/12/2026', cnhVenc: '30/09/2027', cnhAlerta: false },
+      ],
+      bancoHoras: [
+        { colaborador: 'Carlos Eduardo', funcao: 'Motorista', extras: '+18h 40m', atrasos: '-00h 20m', saldo: '+18h 20m', positivo: true },
+        { colaborador: 'Marcos Vinícius', funcao: 'Motorista', extras: '+14h 10m', atrasos: '-01h 15m', saldo: '+12h 55m', positivo: true },
+        { colaborador: 'Rafael Oliveira', funcao: 'Motorista', extras: '+06h 00m', atrasos: '-08h 30m', saldo: '-02h 30m', positivo: false },
+        { colaborador: 'Tiago Souza', funcao: 'Motorista', extras: '+22h 15m', atrasos: '-00h 00m', saldo: '+22h 15m', positivo: true },
+        { colaborador: 'Fernando Lima', funcao: 'Motorista', extras: '+09h 50m', atrasos: '-01h 10m', saldo: '+08h 40m', positivo: true },
+        { colaborador: 'Lucas Pereira', funcao: 'Expedição', extras: '+03h 15m', atrasos: '-05h 00m', saldo: '-01h 45m', positivo: false },
+      ],
+      caixas: {
+        separadas: 1450,
+        expedidas: 1280,
+        pendentes: 170,
+        canhotosPct: 96
+      }
+    };
+
+    let currentData = JSON.parse(JSON.stringify(MOCK_DATA));
+    let currentView = 'home';
+    let equipeFiltro = 'TODOS';
+
+    // Inicialização ao carregar a janela
+    window.onload = function () {
+      updateDateDisplay();
+      loadSavedConfig();
+      renderAll();
+      calcRotas();
+      calcular();
+
+      // Atalho teclado ESC volta para a tela inicial
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!document.getElementById('config-modal').classList.contains('hidden')) {
+            closeConfigModal();
+          } else if (currentView !== 'home') {
+            navigateTo('home');
+          }
+        }
+      });
+    };
+
+    // Atualiza data atual formatada em PT-BR
+    function updateDateDisplay() {
+      const now = new Date();
+      const options = { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' };
+      document.getElementById('current-date').textContent = now.toLocaleDateString('pt-BR', options);
+      document.getElementById('last-sync-time').textContent = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // Navegação entre a grade de ícones e as seções internas
+    function navigateTo(viewName) {
+      currentView = viewName;
+      const views = ['home', 'gestao', 'equipe', 'banco', 'caixas', 'beneficios', 'rotas'];
+
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) {
+          if (v === viewName) {
+            el.classList.remove('hidden');
+          } else {
+            el.classList.add('hidden');
+          }
+        }
+      });
+
+      // Mostra ou esconde a barra secundária de navegação
+      const subNav = document.getElementById('sub-nav');
+      if (viewName === 'home') {
+        subNav.classList.add('hidden');
+      } else {
+        subNav.classList.remove('hidden');
+      }
+
+      // Destaca o botão ativo na barra superior
+      document.querySelectorAll('.nav-pill').forEach(btn => {
+        if (btn.dataset.nav === viewName) {
+          btn.classList.add('bg-blue-600', 'text-white');
+          btn.classList.remove('text-slate-300');
+        } else {
+          btn.classList.remove('bg-blue-600', 'text-white');
+          btn.classList.add('text-slate-300');
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Alterna Modo TV (Tela Cheia + Fontes Maiores)
+    function toggleTVMode() {
+      document.body.classList.toggle('tv-mode');
+      const isTV = document.body.classList.contains('tv-mode');
+      document.getElementById('tv-btn-label').textContent = isTV ? 'Sair Modo TV' : 'Modo TV';
+
+      if (isTV && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+        showToast('Modo TV ativado (fontes ampliadas para monitor)', 'emerald');
+      } else if (!isTV && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+        showToast('Modo TV desativado', 'blue');
+      }
+    }
+
+    // Renderiza todos os dados nas telas
+    function renderAll() {
+      const g = currentData.gestao;
+      // Home cards
+      document.getElementById('home-placas').textContent = g.placasAtivas;
+      document.getElementById('home-notas').textContent = g.totalNotas;
+      document.getElementById('home-devolucao').textContent = `${g.devolucoesPct.toString().replace('.', ',')}%`;
+      document.getElementById('home-badge-ocupacao').textContent = `${g.ocupacaoPct}% Ocupação`;
+
+      // Gestão à vista KPIs
+      document.getElementById('kpi-placas').textContent = g.placasAtivas;
+      document.getElementById('kpi-notas').textContent = g.totalNotas;
+      document.getElementById('kpi-ocupacao').textContent = `${g.ocupacaoPct}%`;
+      document.getElementById('bar-ocupacao').style.width = `${Math.min(g.ocupacaoPct, 100)}%`;
+      document.getElementById('kpi-devolucao').textContent = `${g.devolucoesPct.toString().replace('.', ',')}%`;
+
+      // Tabela de placas
+      const tbodyPlacas = document.getElementById('table-placas-body');
+      tbodyPlacas.innerHTML = g.veiculos.map(v => {
+        const badgeColor = v.status === 'Em Rota'
+          ? 'bg-blue-100 text-blue-800'
+          : v.status === 'Finalizado'
+          ? 'bg-emerald-100 text-emerald-800'
+          : 'bg-amber-100 text-amber-800';
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-6 font-extrabold text-slate-900">${v.placa}</td>
+            <td class="py-3.5 px-6 font-medium text-slate-700">${v.motorista}</td>
+            <td class="py-3.5 px-6 text-slate-500">${v.rota}</td>
+            <td class="py-3.5 px-6 text-center font-bold text-slate-800">${v.notas}</td>
+            <td class="py-3.5 px-6">
+              <div class="flex items-center gap-2">
+                <div class="w-20 bg-slate-200 rounded-full h-2">
+                  <div class="bg-emerald-500 h-2 rounded-full" style="width: ${v.ocupacao}%"></div>
+                </div>
+                <span class="text-xs font-bold text-slate-700">${v.ocupacao}%</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-6 text-right">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeColor}">${v.status}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      renderEquipe();
+      renderBancoHoras();
+    }
+
+    // Filtra e renderiza cards da equipe
+    function filterEquipe(status) {
+      equipeFiltro = status;
+      document.querySelectorAll('.eq-filter-btn').forEach(btn => {
+        if (btn.textContent.trim() === status || (status === 'TODOS' && btn.textContent.trim() === 'Todos')) {
+          btn.className = 'eq-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white';
+        } else {
+          btn.className = 'eq-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200';
+        }
+      });
+      renderEquipe();
+    }
+
+    function renderEquipe() {
+      const lista = currentData.equipe.filter(item => equipeFiltro === 'TODOS' || item.status === equipeFiltro);
+      const grid = document.getElementById('equipe-grid');
+
+      grid.innerHTML = lista.map(p => {
+        const statusStyle = p.status === 'Em Rota'
+          ? 'bg-blue-100 text-blue-800'
+          : p.status === 'Férias'
+          ? 'bg-amber-100 text-amber-800'
+          : 'bg-emerald-100 text-emerald-800';
+
+        return `
+          <div class="bg-white rounded-2xl p-5 shadow-sm border ${p.cnhAlerta ? 'border-amber-400' : 'border-slate-200'} flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h4 class="font-bold text-slate-900 text-base">${p.nome}</h4>
+                  <span class="text-xs text-slate-500">${p.cargo}</span>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusStyle}">${p.status}</span>
+              </div>
+
+              <div class="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-slate-500">Programação Férias:</span>
+                  <span class="font-semibold text-slate-800">${p.ferias}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-500">Validade CNH:</span>
+                  <span class="font-bold ${p.cnhAlerta ? 'text-amber-600 bg-amber-50 px-2 py-0.5 rounded' : 'text-slate-700'}">
+                    ${p.cnhVenc} ${p.cnhAlerta ? '⚠️' : ''}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Renderiza tabela de Banco de Horas com filtro de busca
+    function renderBancoHoras() {
+      const termo = (document.getElementById('search-bh')?.value || '').toLowerCase();
+      const filtrados = currentData.bancoHoras.filter(b => b.colaborador.toLowerCase().includes(termo));
+      const tbody = document.getElementById('table-bh-body');
+
+      tbody.innerHTML = filtrados.map(b => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-3.5 px-6 font-bold text-slate-900">${b.colaborador}</td>
+          <td class="py-3.5 px-6 text-slate-500">${b.funcao}</td>
+          <td class="py-3.5 px-6 text-right font-semibold text-emerald-600">${b.extras}</td>
+          <td class="py-3.5 px-6 text-right font-semibold text-rose-600">${b.atrasos}</td>
+          <td class="py-3.5 px-6 text-right">
+            <span class="px-3 py-1 rounded-full text-xs font-extrabold ${b.positivo ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+              ${b.saldo}
+            </span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // ==================== CALCULADORA DE BENEFÍCIOS ====================
+    const VALOR_DIA_ALMOCO = 31.75;
+    const VALOR_DIA_CAFE = 16.50;
+    const VALOR_DIA_JANTA = 31.75;
+    const VALOR_ASSIDUIDADE = 150.00;
+
+    function formatarNumeroBR(valor) {
+      return valor.toLocaleString('pt-BR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function parseMoedaBR(texto) {
+      if (!texto) return 0;
+      let limpo = texto.toString().replace(/[^\d,.-]/g, '');
+      if (limpo.includes(',')) {
+        limpo = limpo.replace(/\./g, '').replace(',', '.');
+      }
+      const num = parseFloat(limpo);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function formatarInputRecebido() {
+      const input = document.getElementById('valor-recebido');
+      if (!input) return;
+      const valor = parseMoedaBR(input.value);
+      input.value = formatarNumeroBR(valor);
+      calcular();
+    }
+
+    function calcular() {
+      try {
+        const elDias = document.getElementById('qtd-dias');
+        const elJanta = document.getElementById('qtd-janta');
+        const elDesconto = document.getElementById('qtd-desconto');
+        const elCafe = document.getElementById('qtd-cafe');
+        const elFerias = document.getElementById('qtd-ferias');
+        if (!elDias) return;
+
+        const dias = parseFloat(elDias.value) || 0;
+        const janta = parseFloat(elJanta.value) || 0;
+        const desconto = parseFloat(elDesconto.value) || 0;
+        const cafe = parseFloat(elCafe.value) || 0;
+        const ferias = parseFloat(elFerias.value) || 0;
+
+        const totalAlmoco = Math.max(0, dias - desconto - ferias);
+        const totalCafe = Math.max(0, cafe);
+        const totalJanta = Math.max(0, janta);
+
+        document.getElementById('total-qtd-almoco').textContent = totalAlmoco;
+        document.getElementById('total-qtd-cafe').textContent = totalCafe;
+        document.getElementById('total-qtd-janta').textContent = totalJanta;
+
+        document.getElementById('obs-calc-almoco').textContent = `${totalAlmoco} × ${formatarNumeroBR(VALOR_DIA_ALMOCO)}`;
+        document.getElementById('obs-calc-cafe').textContent = `${totalCafe} × ${formatarNumeroBR(VALOR_DIA_CAFE)}`;
+        document.getElementById('obs-calc-janta').textContent = `${totalJanta} × ${formatarNumeroBR(VALOR_DIA_JANTA)}`;
+
+        const valorTotalAlmoco = totalAlmoco * VALOR_DIA_ALMOCO;
+        const valorTotalCafe = totalCafe * VALOR_DIA_CAFE;
+        const valorTotalJanta = totalJanta * VALOR_DIA_JANTA;
+
+        document.getElementById('valor-total-almoco').textContent = formatarNumeroBR(valorTotalAlmoco);
+        document.getElementById('valor-total-cafe').textContent = formatarNumeroBR(valorTotalCafe);
+        document.getElementById('valor-total-janta').textContent = formatarNumeroBR(valorTotalJanta);
+
+        const valorTotalCorreto = valorTotalAlmoco + valorTotalCafe + valorTotalJanta + VALOR_ASSIDUIDADE;
+        document.getElementById('valor-total-correto').textContent = formatarNumeroBR(valorTotalCorreto);
+
+        const elRecebido = document.getElementById('valor-recebido');
+        const valorRecebido = elRecebido ? parseMoedaBR(elRecebido.value) : 0;
+        const diferenca = Math.round((valorRecebido - valorTotalCorreto) * 100) / 100;
+
+        const elDiferenca = document.getElementById('valor-diferenca');
+        const elLinhaDiferenca = document.getElementById('linha-diferenca');
+
+        if (elDiferenca && elLinhaDiferenca) {
+          if (diferenca === 0) {
+            elDiferenca.textContent = '-';
+            elDiferenca.className = 'text-lg font-extrabold text-slate-200';
+            elLinhaDiferenca.className = 'flex items-center justify-between bg-slate-800/90 px-3.5 py-2.5 rounded-xl border border-slate-700';
+          } else if (diferenca < 0) {
+            elDiferenca.textContent = '-R$ ' + formatarNumeroBR(Math.abs(diferenca));
+            elDiferenca.className = 'text-lg font-extrabold text-rose-400';
+            elLinhaDiferenca.className = 'flex items-center justify-between bg-rose-950/60 px-3.5 py-2.5 rounded-xl border border-rose-700/60';
+          } else {
+            elDiferenca.textContent = '+R$ ' + formatarNumeroBR(diferenca);
+            elDiferenca.className = 'text-lg font-extrabold text-emerald-400';
+            elLinhaDiferenca.className = 'flex items-center justify-between bg-emerald-950/60 px-3.5 py-2.5 rounded-xl border border-emerald-700/60';
+          }
+        }
+      } catch (erro) {
+        console.error('Erro ao calcular valores:', erro);
+      }
+    }
+
+    function mostrarMensagem(texto) {
+      const msg = document.getElementById('status-msg');
+      if (!msg) return;
+      msg.textContent = texto;
+      msg.classList.remove('opacity-0');
+      setTimeout(() => {
+        msg.classList.add('opacity-0');
+      }, 2500);
+    }
+
+    function limparDias() {
+      document.getElementById('qtd-dias').value = 0;
+      document.getElementById('qtd-janta').value = 0;
+      document.getElementById('qtd-desconto').value = 0;
+      document.getElementById('qtd-cafe').value = 0;
+      document.getElementById('qtd-ferias').value = 0;
+      calcular();
+      mostrarMensagem('Dias zerados!');
+    }
+
+    function copiarResumo() {
+      const pDias = document.getElementById('periodo-dias').value;
+      const pJanta = document.getElementById('periodo-janta').value;
+      const pDesc = document.getElementById('periodo-desconto').value;
+      const pFerias = document.getElementById('periodo-ferias').value;
+      const pCafe = document.getElementById('periodo-cafe').value;
+
+      const totAlmoco = document.getElementById('total-qtd-almoco').textContent;
+      const totCafe = document.getElementById('total-qtd-cafe').textContent;
+      const totJanta = document.getElementById('total-qtd-janta').textContent;
+
+      const vAlmoco = document.getElementById('valor-total-almoco').textContent;
+      const vCafe = document.getElementById('valor-total-cafe').textContent;
+      const vJanta = document.getElementById('valor-total-janta').textContent;
+      const vCorreto = document.getElementById('valor-total-correto').textContent;
+      const vRecebido = document.getElementById('valor-recebido').value;
+      const vDif = document.getElementById('valor-diferenca').textContent;
+
+      const resumo = [
+        `📊 *Conferência de Benefícios*`,
+        `• Almoço (${pDias} | desc: ${pDesc} | férias: ${pFerias}): ${totAlmoco} dias = R$ ${vAlmoco}`,
+        `• Café (${pCafe}): ${totCafe} dias = R$ ${vCafe}`,
+        `• Janta (${pJanta}): ${totJanta} dias = R$ ${vJanta}`,
+        `• Assiduidade: R$ 150,00`,
+        `-----------------------------`,
+        `✅ *Valor total correto:* R$ ${vCorreto}`,
+        `💰 *Valor que recebeu:* R$ ${vRecebido}`,
+        `⚖️ *Diferença:* ${vDif}`
+      ].join('\n');
+
+      const textarea = document.createElement('textarea');
+      textarea.value = resumo;
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        mostrarMensagem('Resumo copiado para a área de transferência!');
+      } catch (err) {
+        mostrarMensagem('Não foi possível copiar.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // ==================== CALCULADORA DE ROTAS ====================
+    function calcRotas() {
+      const km = parseFloat(document.getElementById('rota-km').value) || 0;
+      const consumo = Math.max(0.1, parseFloat(document.getElementById('rota-consumo').value) || 1);
+      const precoComb = parseFloat(document.getElementById('rota-preco-comb').value) || 0;
+      const pedagio = parseFloat(document.getElementById('rota-pedagio').value) || 0;
+      const outros = parseFloat(document.getElementById('rota-outros').value) || 0;
+      const entregas = Math.max(1, parseInt(document.getElementById('rota-entregas').value) || 1);
+
+      const litros = km / consumo;
+      const custoComb = litros * precoComb;
+      const extras = pedagio + outros;
+      const custoTotal = custoComb + extras;
+      const custoPorKm = km > 0 ? custoTotal / km : 0;
+      const custoPorEntrega = custoTotal / entregas;
+
+      document.getElementById('res-rota-litros').textContent = `${litros.toFixed(1).replace('.', ',')} litros`;
+      document.getElementById('res-rota-comb').textContent = formatBRL(custoComb);
+      document.getElementById('res-rota-extras').textContent = formatBRL(extras);
+      document.getElementById('res-rota-km').textContent = `${formatBRL(custoPorKm)} / km`;
+      document.getElementById('res-rota-total').textContent = formatBRL(custoTotal);
+      document.getElementById('res-rota-entrega').textContent = formatBRL(custoPorEntrega);
+    }
+
+    function formatBRL(valor) {
+      return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    // ==================== INTEGRAÇÃO GOOGLE SHEETS (CONFIGURAÇÃO) ====================
+    function openConfigModal() {
+      document.getElementById('config-modal').classList.remove('hidden');
+    }
+
+    function closeConfigModal() {
+      document.getElementById('config-modal').classList.add('hidden');
+    }
+
+    function loadSavedConfig() {
+      const savedUrl = localStorage.getItem('painel_sheets_url');
+      if (savedUrl) {
+        document.getElementById('sheets-api-url').value = savedUrl;
+        setConnectionStatus(true);
+        fetchSheetsData(savedUrl);
+      }
+    }
+
+    function saveSheetsConfig() {
+      const url = document.getElementById('sheets-api-url').value.trim();
+      if (!url) {
+        showToast('Cole uma URL válida ou clique em Usar Demonstração.', 'amber');
+        return;
+      }
+      localStorage.setItem('painel_sheets_url', url);
+      setConnectionStatus(true);
+      closeConfigModal();
+      fetchSheetsData(url);
+    }
+
+    function clearSheetsConfig() {
+      localStorage.removeItem('painel_sheets_url');
+      document.getElementById('sheets-api-url').value = '';
+      currentData = JSON.parse(JSON.stringify(MOCK_DATA));
+      setConnectionStatus(false);
+      renderAll();
+      closeConfigModal();
+      showToast('Voltando para dados de demonstração.', 'blue');
+    }
+
+    function setConnectionStatus(connected) {
+      const dot = document.getElementById('status-dot');
+      const text = document.getElementById('status-text');
+      if (connected) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        text.textContent = 'Google Sheets Conectado';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+        text.textContent = 'Modo Demonstração';
+      }
+    }
+
+    async function fetchSheetsData(url) {
+      try {
+        const response = await fetch(url);
+        const json = await response.json();
+        if (json && json.gestao) {
+          currentData = json;
+          renderAll();
+          updateDateDisplay();
+          showToast('Dados sincronizados com o Google Sheets!', 'emerald');
+        }
+      } catch (err) {
+        showToast('Não foi possível ler a URL agora. Mantendo dados locais.', 'amber');
+      }
+    }
+
+    function refreshData() {
+      const icon = document.getElementById('refresh-icon');
+      icon.classList.add('animate-spin');
+      setTimeout(() => icon.classList.remove('animate-spin'), 600);
+
+      const savedUrl = localStorage.getItem('painel_sheets_url');
+      if (savedUrl) {
+        fetchSheetsData(savedUrl);
+      } else {
+        updateDateDisplay();
+        renderAll();
+        showToast('Painel atualizado (Modo Demonstração)', 'emerald');
+      }
+    }
+
+    // Toast discreto no canto inferior
+    function showToast(msg, color = 'emerald') {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      const toastDot = document.getElementById('toast-dot');
+
+      toastMsg.textContent = msg;
+      toastDot.className = `w-2.5 h-2.5 rounded-full bg-${color}-400`;
+
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.remove('translate-y-4', 'opacity-0');
+      }, 10);
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-4', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 3000);
+    }
+  </script>
+</body>
+</html>
